@@ -1,29 +1,59 @@
-# VirtualizedTree
+# VirtualizedTree: headless virtualized tree for React
 
 [![ci](https://img.shields.io/github/actions/workflow/status/alessandromarina/VirtualizedTree/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/alessandromarina/VirtualizedTree/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/alessandromarina/VirtualizedTree?style=flat-square)](LICENSE)
 ![React](https://img.shields.io/badge/React-18%2B-20232A?style=flat-square&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 
-A generic, virtualized tree view for React. Renders only the rows currently visible in the viewport
-(plus a configurable overscan), so it stays fast with large or deeply expanded trees. Supports
-single/multiple selection, full keyboard navigation and proper ARIA semantics.
+A virtualized tree view for React. It renders only the rows visible in the viewport, plus a
+configurable overscan, so the number of DOM rows does not grow with the tree. It supports single and
+multiple selection, keyboard navigation and ARIA semantics.
 
-It has no knowledge of your data model: you tell it how to read an id, a label and children from your
-own item type, and it does the rest. It also has no opinion on your styling stack.
+You tell it how to read an id, a label and the children from your own item type. It does not depend
+on a data model or on a styling stack.
+
+- Language: TypeScript
+- Framework: React 18 or newer
+- Version: 2.0.0
+- License: MIT
+
+## Author
+
+- Alessandro Marina (AlessandroMarinaPode@gmail.com)
+
+## Implementation status
+
+Legend:
+
+- 🟢: Implemented
+- 🟡: Work in progress
+- 🔴: Not implemented
+
+| Feature                                                       | Status |
+| ------------------------------------------------------------- | ------ |
+| `useVirtualizedTree`, headless core                           | 🟢     |
+| Virtualized rows with configurable overscan                   | 🟢     |
+| Single and multiple selection                                 | 🟢     |
+| Keyboard navigation and ARIA semantics                        | 🟢     |
+| Scroll to an item by id                                       | 🟢     |
+| Expansion on hover or on selection                            | 🟢     |
+| Skins: vanilla, Tailwind, CSS Modules, styled-components, MUI | 🟢     |
+| Tests on the behaviour and on every skin                      | 🟢     |
+
+## Overview
 
 ![Five skins over the same core](docs/five-skins.png)
 
-The same tree of 10134 nodes, rendered five times with five different styling technologies over one
-shared state and one shared core. Across all five panels only 110 rows exist in the DOM.
+The same tree of 10134 nodes, rendered with five styling technologies over one shared state and one
+shared core. Across all five panels only 110 rows exist in the DOM.
 
 ![Selection, keyboard focus and row actions](docs/vanilla-detail.png)
 
 ## Architecture: one core, several skins
 
-All the behaviour lives in one place, `core/useVirtualizedTree.ts`: flattening the tree, the
-virtualization window, selection semantics, keyboard navigation, focus tracking and the ARIA
-attributes. It contains not a single line of styling and depends on nothing but React.
+All the behaviour lives in `core/useVirtualizedTree.ts`: flattening the tree, the virtualization
+window, selection semantics, keyboard navigation, focus tracking and the ARIA attributes. It
+contains no styling and its only dependency is React.
 
 Each skin is a thin component (roughly 80 to 130 lines of markup) that spreads the props the hook
 hands out and paints them with its own styling technology:
@@ -36,14 +66,13 @@ hands out and paints them with its own styling technology:
 | `styled/`      | CSS-in-JS                           | `styled-components` (or Emotion, same API) |
 | `mui/`         | `sx` and the MUI theme              | `@mui/material`, `@mui/icons-material`     |
 
-The alternative was one self-contained file per technology, with the logic copy-pasted five times.
-That reads nicer for whoever copies a single file, but the virtualization math, the keyboard handling
-and the selection rules are the part that can actually be wrong, and having five copies of them means
-five places to fix the same bug. A skin is markup; markup is cheap to duplicate, logic is not.
+One self-contained file per technology would read better for whoever copies a single file, but it
+would mean five copies of the virtualization math, the keyboard handling and the selection rules,
+and five places to fix the same bug.
 
-**Using another UI kit?** Take `vanilla/` as the starting point and swap the elements for your kit's
-primitives: Chakra, Mantine and Ant Design all map onto plain `div`s one to one. If you use
-shadcn/ui, take `tailwind/` - that is already the same model, classes over unstyled elements.
+For another UI kit, take `vanilla/` and swap the elements for your kit's primitives: Chakra, Mantine
+and Ant Design all map onto plain `div`s one to one. For shadcn/ui, take `tailwind/`, which uses the
+same model of classes over unstyled elements.
 
 ## Demo
 
@@ -53,10 +82,9 @@ npm install
 npm run dev
 ```
 
-A Vite app with the five skins side by side, an industrial-plant tree of about ten thousand nodes,
+A Vite app with the five skins side by side, an industrial-plant tree of about ten thousand nodes, a
 selection mode switch, expand-all and per-row alert badges. `npm run screenshots` rebuilds the two
-images above with Playwright and fails if the page logs a single error, so they cannot drift away from
-the code.
+images above with Playwright and fails if the page logs an error.
 
 ## Requirements
 
@@ -65,8 +93,8 @@ the code.
 
 ## Installation
 
-Distributed as source, not as a published npm package. Copy the `core/` folder plus the one skin
-folder you want, or keep this folder somewhere and reference it as a local dependency:
+The package is not on npm. Copy the `core/` folder plus the one skin folder you want, or keep this
+folder somewhere and reference it as a local dependency:
 
 ```json
 "dependencies": {
@@ -74,8 +102,8 @@ folder you want, or keep this folder somewhere and reference it as a local depen
 }
 ```
 
-Import the skin you use directly, never through a root barrel: a barrel that re-exports every skin
-would drag `styled-components` and MUI into a project that installed neither.
+Import the skin you use directly. There is no root file that re-exports every skin, because it would
+pull `styled-components` and MUI into a project that installed neither.
 
 ```tsx
 import VirtualizedTree from "virtualized-tree/vanilla";
@@ -121,19 +149,18 @@ layout that resolves to one.
 
 ## Memoize your accessor functions
 
-`getItemId` and `getItemChildren` are dependencies of the internal memoized flattening pass. If you
-pass new inline function references on every render, the tree re-flattens its **entire** expanded
-structure on every parent re-render, not just the visible rows, which defeats the point of
-virtualizing it. Wrap them in `useCallback`, or define them outside the component when they close
-over nothing.
+`getItemId` and `getItemChildren` are dependencies of the memoized pass that flattens the tree. If
+you pass new inline functions on every render, the tree flattens its entire expanded structure again
+on every parent render, including the rows that are not visible. Wrap them in `useCallback`, or
+define them outside the component when they close over nothing.
 
-`getItemLabel` and `renderItemActions` are deliberately **not** dependencies of that pass: they are
-called only for the rows currently on screen, so inline lambdas there cost nothing.
+`getItemLabel` and `renderItemActions` are not dependencies of that pass. They are called only for
+the rows on screen, so inline lambdas are fine there.
 
 ## Props
 
-Every skin takes the same props: the hook options below, plus `getItemLabel`, plus the optional
-`renderItemActions`, plus its own styling escape hatch.
+Every skin takes the hook options below, `getItemLabel`, the optional `renderItemActions` and its
+own styling props.
 
 | Prop                    | Type                                     | Required | Default    | Description                                                                                                                                                                                                                                                                                            |
 | ----------------------- | ---------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -174,7 +201,7 @@ component: `--vt-row-hover`, `--vt-row-selected`, `--vt-focus-ring`, `--vt-toggl
 
 ## Using the hook directly
 
-If none of the skins fits, write your own: the hook returns behaviour and geometry, never style.
+If none of the skins fits, write your own: the hook returns behaviour and geometry, and no style.
 
 ```tsx
 const tree = useVirtualizedTree({ items, getItemId, getItemChildren, itemsExpanded, ... });
@@ -201,9 +228,8 @@ and focus handlers. `getRowProps` carries the row id, `role="treeitem"`, `aria-l
 ## Accessibility and keyboard
 
 `role="tree"` on the container, `role="treeitem"` on the rows, with `aria-level`, `aria-selected`,
-`aria-expanded`, `aria-multiselectable` and `aria-activedescendant`. The activedescendant pattern is
-what makes this work with virtualization: the focused row can be unmounted by scrolling without focus
-being lost, because DOM focus never leaves the container.
+`aria-expanded`, `aria-multiselectable` and `aria-activedescendant`. DOM focus stays on the
+container, so scrolling can unmount the focused row without losing focus.
 
 | Key               | Action                                                                     |
 | ----------------- | -------------------------------------------------------------------------- |
@@ -213,25 +239,21 @@ being lost, because DOM focus never leaves the container.
 | `Home` / `End`    | First / last row                                                           |
 | `Enter` / `Space` | Select the focused row (with `Shift` or `Ctrl`/`Cmd` in `"multiple"` mode) |
 
-The focus ring is drawn only after keyboard interaction, never on a mouse click, which is why the
-hook tracks pointer and focus events instead of relying on `:focus-visible`: the styled element is
-the row, while the element that actually has DOM focus is the container.
+The focus ring is drawn only after keyboard interaction, never on a mouse click. The hook tracks
+pointer and focus events because `:focus-visible` does not apply here: the styled element is the
+row, while the element that has DOM focus is the container.
 
 ## Notes and known trade-offs
 
-- **Fixed row height.** Variable heights would need a measurement cache and an offset index; the
-  whole virtualization here is `index * itemHeight`, which is what keeps it this small.
-- **The `vanilla` skin emits a `<style>` element per mounted tree.** Identical rules, so the cost is
-  nil, but it does show up in the DOM if you mount several trees.
-- **`types/css-modules.d.ts`** is for typechecking this repo. Next.js and Vite already declare
+- Row height is fixed. The virtualization is `index * itemHeight`; variable heights would need a
+  measurement cache and an offset index.
+- The `vanilla` skin emits a `<style>` element per mounted tree. The rules are identical, so they
+  only show up as duplicates in the DOM if you mount several trees.
+- `types/css-modules.d.ts` is for typechecking this repo. Next.js and Vite already declare
   `*.module.css`; copying that file into a project that also declares it makes TypeScript complain
   about a duplicate declaration.
-- **`selectionMode="single"` deselects** when you click the only selected row again. That was the
-  original behaviour of the component this was extracted from, and it is kept on purpose.
-
-## License
-
-MIT, see `LICENSE`.
+- With `selectionMode="single"`, clicking the only selected row again deselects it. The component
+  this was extracted from did the same.
 
 ## Development
 
@@ -242,25 +264,39 @@ npm run typecheck
 npm test
 ```
 
-15 tests, `node:test` and jsdom, no test framework. The suite has two halves:
+The 15 tests use `node:test` and jsdom, with no test framework:
 
-- **Behaviour**, on the vanilla skin: only a window of rows rendered out of 10000, ARIA attributes,
-  expansion order, single and multiple selection, keyboard navigation, the focus ring policy,
+- Behaviour, on the vanilla skin: only a window of rows rendered out of 10000, ARIA attributes,
+  expansion order, single and multiple selection, keyboard navigation, when the focus ring shows,
   `scrollToItemId` with its settle callback, and clicks on row actions not selecting the row. One
   skin is enough here, because all five share `core/`.
-- **Smoke, on all five skins**: each one mounts, renders the right rows, selects, collapses, renders
-  row actions, and logs zero React warnings. That last assertion is the one that catches skin-level
-  mistakes, such as a styled-components prop leaking to the DOM.
+- Smoke, on all five skins: each one mounts, renders the right rows, selects, collapses, renders row
+  actions, and logs zero React warnings. The last check catches mistakes in a skin, such as a
+  styled-components prop leaking to the DOM.
 
-The tests are bundled with esbuild before running (`scripts/test.mjs`) instead of being executed
-straight from source. That is deliberate: `@mui/material` and `styled-components` ship CommonJS
-without an ESM export map, so bare Node gives you the namespace object instead of the default export
-and the skins fail to render for a reason no consumer will ever hit. Bundling first reproduces what
-webpack, Vite and Next actually do, and it is also what lets the CSS Modules skin be tested at all.
+The tests are bundled with esbuild before running (`scripts/test.mjs`). `@mui/material` and
+`styled-components` ship CommonJS without an ESM export map, so bare Node gives you the namespace
+object instead of the default export and the skins fail to render. Bundling first reproduces what
+webpack, Vite and Next do, and it is also what lets the CSS Modules skin be tested.
 
 `--test-force-exit` is passed to the runner because jsdom leaves a timer handle open that survives
-`window.close()`, so the process would never exit on its own; `--test-timeout` is there to still
-catch a genuine hang.
+`window.close()`, so the process would never exit on its own. `--test-timeout` still catches a hang.
 
-Contributions are welcome, `CONTRIBUTING.md` has the rules CI enforces. Release history is in
+## Repository layout
+
+| Path                                                       | Content                                           |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| `core/`                                                    | The hook, with all the behaviour and no styling   |
+| `vanilla/`, `tailwind/`, `css-modules/`, `styled/`, `mui/` | One skin per folder                               |
+| `examples/demo/`                                           | Vite app with the five skins side by side         |
+| `test/`                                                    | Behaviour tests and one smoke test per skin       |
+| `scripts/`                                                 | Test runner, which bundles with esbuild first     |
+| `types/`                                                   | Declaration of `*.module.css` for this repository |
+| `docs/`                                                    | Images of this README                             |
+
+Contributions are welcome: `CONTRIBUTING.md` has the rules CI enforces. Release history is in
 `CHANGELOG.md`.
+
+## License
+
+MIT, see `LICENSE`.
